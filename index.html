@@ -765,12 +765,15 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(
 const T={hot:{w:'最熱',n:'熱點',ask:'為什麼這裡特別熱？',chips:shuffle(['太陽直曬','沒有遮蔭','車多廢氣重','冷氣排風','人潮擁擠','不通風','地面很燙']),ex:'例如：中午等公車沒地方躲太陽'},
  cool:{w:'最涼爽',n:'涼點',ask:'為什麼這裡特別涼爽？',chips:shuffle(['樹蔭多','通風','靠近水邊','建築物遮陰','綠地多','人車少','地勢較高']),ex:'例如：傍晚河邊一直有風'}};
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const blank=()=>({step:'intro',who:'',sex:'',age:'',rel:[],relo:'',dist:'',hot:[],cool:[],more:'',code:null});
+const blank=()=>({step:'intro',sex:'',age:'',rel:[],relo:'',dist:'',hot:[],cool:[],more:'',o65:'',code:null});
 const KEY='taipei-heat-form';let S=blank(),cur=0;
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.step&&o.step!=='done')S=Object.assign(blank(),o)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* 65 歲：選「是」就在建議欄最前面寫入 TAG65，選「否」或改年齡就拿掉 */
+const TAG65='65歲以上';
+function tag65(){const on=S.age==='55歲以上'&&S.o65==='是';let m=S.more.replace(new RegExp('^'+TAG65+'[；\\s]*'),'');if(on)m=TAG65+(m.trim()?'；'+m:'');S.more=m}
 const urlCode=(new URLSearchParams(location.search).get('c')||'').replace(/[^\w-]/g,'').slice(0,20);
-const codeOf=()=>((S.code==null?urlCode:S.code).trim()||CFG.CODE)+(S.who==='我幫長輩填'?'-代填':'');
+const codeOf=()=>((S.code==null?urlCode:S.code).trim()||CFG.CODE);
 
 /* 地圖 */
 const map=L.map('map',{zoomControl:false,zoomSnap:.25,zoomDelta:1,minZoom:10,maxZoom:19}).setView([25.08,121.56],11);
@@ -837,9 +840,8 @@ intro(){return[`<h1><span class="h">臺北哪裡最熱？</span><span class="c">
 <ul class="facts"><li>匿名填答，約 5–10 分鐘，手機和電腦都可以填</li><li>填完可以抽 7-ELEVEN 50 元數位禮券</li><li>年滿 18 歲，在臺北市就學、就業或居住滿一年</li></ul>
 <details><summary>研究說明與同意聲明</summary><p>您好，我們正在進行一項關於「臺北市民眾對冷熱感受地點與原因」的研究，希望了解您在日常生活中，在哪些地點會覺得特別炎熱或涼爽，並探討其背後的環境與心理因素。</p><p>問卷為完全匿名，無需提供姓名或聯絡方式。資料僅供學術研究使用，將以群體統計方式呈現，不會洩漏任何個人資訊。您可隨時停止填答。</p><p>本研究每個行政區設有收件份數上限，額滿之行政區將停止收件。</p><p>地點搜尋與地名由 Esri 和 OpenStreetMap 提供，您搜尋的文字與點選的座標會傳給這些服務。</p><p>辦理單位：景澤創意有限公司</p></details>`,
 `<p class="mute" style="margin:0 0 8px">按下按鈕，表示你已閱讀研究說明並同意參與。</p><button class="go" id="go">我同意參與，開始填寫</button>`]},
-about(){return[`<h2>先認識一下填答的人</h2>
-<fieldset style="margin-top:18px"><legend>這份是誰的感受？</legend>${radios('who',['我自己','我幫長輩填'],S.who)}<p class="mute" id="whoh" ${S.who==='我幫長輩填'?'':'hidden'}>請邊問邊填。下面的性別、年齡、行政區和地點，都填長輩的。</p></fieldset>
-<fieldset><legend>性別</legend>${radios('sex',['男','女','非二元','不願透漏'],S.sex)}</fieldset>
+about(){return[`<h2>先認識一下你</h2>
+<fieldset style="margin-top:18px"><legend>性別</legend>${radios('sex',['男','女','非二元','不願透漏'],S.sex)}</fieldset>
 <fieldset><legend>年齡</legend>${radios('age',['18歲-24歲','25歲-34歲','35歲-44歲','45歲-54歲','55歲以上'],S.age)}</fieldset>
 <fieldset><legend>和臺北市的關係（可複選）</legend>${radios('rel',['就學','就業','居住','其他'],S.rel,'checkbox')}<input class="txt" id="relo" style="margin-top:8px" placeholder="請寫下是什麼關係" aria-label="其他關係" value="${esc(S.relo)}" ${S.rel.includes('其他')?'':'hidden'}></fieldset>
 <fieldset><legend>就學、就業或居住滿一年的行政區</legend><p class="mute" style="margin-top:0">選最熟悉的一區，也可以直接點地圖。接下來的地點都會在這一區裡。</p>${radios('dist',DN,S.dist)}</fieldset>`,
@@ -855,19 +857,19 @@ spot(k){const t=T[k],n=CFG.MAX;let h=`<h2>${S.dist}哪裡${t.w}？</h2><p class=
   else if(p&&p.ok)h+=`<section class="spot done"><span class="num">${i+1}</span><div><b>${p.none?'無':esc((p.name||'').trim()||xy(p))}</b><span class="mute">${p.none?'':esc([...(p.chips||[]),(p.why||'').trim()].filter(Boolean).join('、'))}</span></div><button type="button" data-e="${i}" aria-label="修改第 ${i+1} 個">修改</button></section>`;
   else h+=`<section class="spot done wait"><span class="num">${i+1}</span><div style="align-self:center">第 ${i+1} 個${t.n}</div></section>`}
  return[h,`<button class="go" id="go"></button>`]},
-end(){return[`<h2>最後兩題，可以跳過</h2><label class="q step" for="more">還有想補充的意見或建議嗎？</label><textarea class="txt" id="more" style="min-height:96px">${esc(S.more)}</textarea>
+end(){return[`<h2>最後幾題，可以跳過</h2>${S.age==='55歲以上'?`<fieldset style="margin:18px 0 0"><legend>請問您是否年滿 65 歲？</legend>${radios('o65',['是','否'],S.o65)}</fieldset>`:''}<label class="q step" for="more">還有想補充的意見或建議嗎？</label><textarea class="txt" id="more" style="min-height:96px">${esc(S.more)}</textarea>
 <label class="q step" for="code">代碼</label><input class="txt" id="code" maxlength="30" autocomplete="off" value="${esc(S.code==null?urlCode:S.code)}"><p class="mute" style="margin:6px 0 0">邀請你填的人有給代碼的話，請填在這裡；沒有就留空。</p>
 <p class="mute">你標了 ${real('hot')} 個熱點、${real('cool')} 個涼點。要修改的話，按「回上一步」。</p><p class="err" id="serr" role="alert" hidden></p>`,`<button class="go" id="go">送出問卷</button>`]},
 done(){return[`<h2>收到了，謝謝你！</h2><p>這是你的${S.dist}冷熱地圖，可以截圖留念。</p>
 <p><b>別忘了抽獎。</b>抽獎登記表只要留 Email，跟問卷答案分開保存。</p>
 <a class="go" style="display:grid;place-items:center;text-decoration:none" href="${CFG.LOTTERY}" target="_blank" rel="noopener">登記抽 7-ELEVEN 50 元禮券</a>
-<button class="sec" id="share">把問卷傳給家人朋友</button><button class="sec" id="again">再幫一位家人填</button>
+<button class="sec" id="share">把問卷傳給家人朋友</button><button class="sec" id="again">換一位家人填</button>
 ${CFG.LIVE?'':`<details open><summary>測試版：這次會送出的內容</summary><pre>${esc(S.log||'')}</pre></details>`}`,'']}};
-function ready(){const k=S.step;if(k==='about')return S.who&&S.sex&&S.age&&S.rel.length&&(!S.rel.includes('其他')||S.relo.trim())&&S.dist;
+function ready(){const k=S.step;if(k==='about')return S.sex&&S.age&&S.rel.length&&(!S.rel.includes('其他')||S.relo.trim())&&S.dist;
  if(k==='hot'||k==='cool'){const p=S[k][cur];return p&&p.lat!=null&&!p.wrong&&why(p).length>=1}return true}
 function check(){const g=$('#go');if(!g)return;const k=S.step;g.disabled=!ready();
  if(k==='hot'||k==='cool'){const p=S[k][cur],other=S[k].filter((x,i)=>x&&x.ok&&i!==cur).length;
-  g.textContent=!p||p.lat==null?'先在地圖上標出位置':p.wrong?`請標在${S.dist}裡`:why(p).length<1?'再說說原因':other+1<CFG.MAX?`存好，標下一個（還有 ${CFG.MAX-other-1} 個）`:k==='hot'?'存好，換標涼爽的地方':'存好，到最後兩題';
+  g.textContent=!p||p.lat==null?'先在地圖上標出位置':p.wrong?`請標在${S.dist}裡`:why(p).length<1?'再說說原因':other+1<CFG.MAX?`存好，標下一個（還有 ${CFG.MAX-other-1} 個）`:k==='hot'?'存好，換標涼爽的地方':'存好，到最後幾題';
   let x=$('#none');const can=cur>=CFG.NEED;
   if(can&&!x){x=document.createElement('button');x.id='none';x.className='sec';x.type='button';x.textContent='想不到了，剩下的填「無」';
    x.onclick=()=>{const c=S[k][cur];if(ready())c.ok=true;for(let i=CFG.NEED;i<CFG.MAX;i++)if(!(S[k][i]&&S[k][i].ok&&S[k][i].lat!=null))S[k][i]={none:true,ok:true,chips:[],why:'',name:''};
@@ -875,7 +877,7 @@ function check(){const g=$('#go');if(!g)return;const k=S.step;g.disabled=!ready(
  else if(k==='about'&&g.disabled)g.textContent='上面都選好就能繼續';else if(k==='about')g.textContent='開始標最熱的地方';
  const d=$('#dots');let h='';['hot','cool'].forEach(q=>{for(let i=0;i<CFG.MAX;i++)h+=`<i class="${q==='cool'?'c':''} ${filled(q)>i?'on':''}"></i>`});d.innerHTML=h;d.setAttribute('aria-label',`熱點 ${filled('hot')} 個，涼點 ${filled('cool')} 個，各需 ${CFG.MAX} 個`)}
 const nextOpen=k=>{for(let i=0;i<CFG.MAX;i++)if(!(S[k][i]&&S[k][i].ok))return i;return CFG.MAX-1};
-function goTo(s){S.step=s;if(s==='hot'||s==='cool')cur=nextOpen(s);save();render();fit()}
+function goTo(s){S.step=s;if(s==='end')tag65();if(s==='hot'||s==='cool')cur=nextOpen(s);save();render();fit()}
 function fit(){setTimeout(()=>{map.invalidateSize();const b=bounds();if((S.step==='hot'||S.step==='cool')&&b)map.fitBounds(b,{paddingTopLeft:[14,58],paddingBottomRight:[14,24]});
  else if(S.step==='done'||S.step==='end'){const a=[...S.hot,...S.cool].filter(p=>p&&p.ok&&p.lat!=null).map(p=>[p.lat,p.lng]);if(a.length)map.fitBounds(a,{padding:[50,50],maxZoom:16})}else map.fitBounds(dl.getBounds(),innerWidth<=820?{paddingTopLeft:[4,S.step==='about'?6:4],paddingBottomRight:[4,18]}:{padding:[24,24]})},60)}
 function render(keep){const st=S.step,pn=$('#panel'),top=pn.scrollTop;document.body.dataset.step=st;document.body.dataset.kind=st==='hot'||st==='cool'?st:'';
@@ -887,7 +889,7 @@ function render(keep){const st=S.step,pn=$('#panel'),top=pn.scrollTop;document.b
 function bind(){const st=S.step,g=$('#go');
  if(st==='about')$('#panel').onchange=e=>{const n=e.target.name,v=e.target.value;if(!n)return;
    if(n==='rel'){S.rel=[...document.querySelectorAll('[name=rel]:checked')].map(x=>x.value);$('#relo').hidden=!S.rel.includes('其他')}
-   else if(n==='dist'){S.dist=v;paint()}else S[n]=v;$('#whoh').hidden=S.who!=='我幫長輩填';save();check()};else $('#panel').onchange=null;
+   else if(n==='dist'){S.dist=v;paint()}else S[n]=v;save();check()};else if(st==='end')$('#panel').onchange=e=>{if(e.target.name==='o65'){S.o65=e.target.value;tag65();$('#more').value=S.more;save()}};else $('#panel').onchange=null;
  if($('#relo'))$('#relo').oninput=e=>{S.relo=e.target.value;save();check()};
  if($('#code'))$('#code').oninput=e=>{S.code=e.target.value;save()};
  if($('#more'))$('#more').oninput=e=>{S.more=e.target.value;save()};
@@ -900,9 +902,9 @@ function bind(){const st=S.step,g=$('#go');
     ['hot','cool'].forEach(k=>{if(S[k].some(p=>p&&p.lat!=null&&where(p.lat,p.lng)!==S.dist))S[k]=[]});goTo('hot')}
    else if(st==='end')send();else{S[st][cur].ok=true;if(filled(st)<CFG.MAX){cur=nextOpen(st);save();render();const b=bounds();map.fitBounds(b,{paddingTopLeft:[14,58],paddingBottomRight:[14,24]})}else goTo(st==='hot'?'cool':'end')}};
  if($('#share'))$('#share').onclick=async e=>{const u=location.href.split('#')[0],b=e.currentTarget;try{if(navigator.share)await navigator.share({title:document.title,text:'臺北哪裡最熱、哪裡最涼？在地圖上點一點就能填，填完可以抽獎。',url:u});else{await navigator.clipboard.writeText(u);b.textContent='連結已複製，貼給家人朋友吧'}}catch(x){}};
- if($('#again'))$('#again').onclick=()=>{S=blank();S.step='about';S.who='我幫長輩填';cur=0;save();render();fit()}}
+ if($('#again'))$('#again').onclick=()=>{S=blank();S.step='about';cur=0;save();render();fit()}}
 $('#back').onclick=()=>goTo({about:'intro',hot:'about',cool:'hot',end:'cool'}[S.step]);
-function rows(){const r=[[E.agree,'同意','同意參與'],[E.sex,S.sex,'性別'],[E.age,S.age,'年齡']];
+function rows(){tag65();const r=[[E.agree,'同意','同意參與'],[E.sex,S.sex,'性別'],[E.age,S.age,'年齡']];
  S.rel.forEach(x=>{if(x==='其他'){r.push([E.rel,'__other_option__','關係']);r.push([E.rel+'.other_option_response',S.relo.trim(),'其他關係'])}else r.push([E.rel,x,'關係'])});
  r.push([E.dist,'臺北市'+S.dist,'行政區']);
  ['hot','cool'].forEach(k=>{const a=S[k].filter(p=>p&&p.ok&&!p.none);for(let i=0;i<5;i++){const p=a[i];r.push([E[k][i][0],p?locOf(p):CFG.EMPTY,T[k].n+(i+1)]);r.push([E[k][i][1],p?why(p):CFG.EMPTY,'原因'])}});
