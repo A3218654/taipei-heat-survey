@@ -833,7 +833,7 @@ function why(p){const c=(p.chips||[]),w=(p.why||'').trim();return c.length?`【�
 const xy=p=>`${p.lat}, ${p.lng}`,locOf=p=>(p.name||'').trim()?`${p.name.trim()}（${xy(p)}）`:xy(p);
 const V={
 intro(){return[`<h1><span class="h">臺北哪裡最熱？</span><span class="c">哪裡最涼爽？</span></h1>
-<p>在地圖上點出你覺得最熱的 ${CFG.MAX} 個地方、最涼爽的 ${CFG.MAX} 個地方，再說說原因。想不到那麼多，第 ${CFG.NEED+1} 個起可以填「無」。</p>
+<p>在地圖上點出你覺得最熱的 ${CFG.MAX} 個地方、最涼爽的 ${CFG.MAX} 個地方，再說說原因。</p>
 <ul class="facts"><li>匿名填答，約 5–10 分鐘，手機和電腦都可以填</li><li>填完可以抽 7-ELEVEN 50 元數位禮券</li><li>年滿 18 歲，在臺北市就學、就業或居住滿一年</li></ul>
 <details><summary>研究說明與同意聲明</summary><p>您好，我們正在進行一項關於「臺北市民眾對冷熱感受地點與原因」的研究，希望了解您在日常生活中，在哪些地點會覺得特別炎熱或涼爽，並探討其背後的環境與心理因素。</p><p>問卷為完全匿名，無需提供姓名或聯絡方式。資料僅供學術研究使用，將以群體統計方式呈現，不會洩漏任何個人資訊。您可隨時停止填答。</p><p>本研究每個行政區設有收件份數上限，額滿之行政區將停止收件。</p><p>地點搜尋與地名由 Esri 和 OpenStreetMap 提供，您搜尋的文字與點選的座標會傳給這些服務。</p><p>辦理單位：景澤創意有限公司</p></details>`,
 `<p class="mute" style="margin:0 0 8px">按下按鈕，表示你已閱讀研究說明並同意參與。</p><button class="go" id="go">我同意參與，開始填寫</button>`]},
