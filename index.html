@@ -864,10 +864,10 @@ done(){return[`<h2>收到了，謝謝你！</h2><p>這是你的${S.dist}冷熱�
 <button class="sec" id="share">把問卷傳給家人朋友</button><button class="sec" id="again">再幫一位家人填</button>
 ${CFG.LIVE?'':`<details open><summary>測試版：這次會送出的內容</summary><pre>${esc(S.log||'')}</pre></details>`}`,'']}};
 function ready(){const k=S.step;if(k==='about')return S.who&&S.sex&&S.age&&S.rel.length&&(!S.rel.includes('其他')||S.relo.trim())&&S.dist;
- if(k==='hot'||k==='cool'){const p=S[k][cur];return p&&p.lat!=null&&!p.wrong&&why(p).length>=2}return true}
+ if(k==='hot'||k==='cool'){const p=S[k][cur];return p&&p.lat!=null&&!p.wrong&&why(p).length>=1}return true}
 function check(){const g=$('#go');if(!g)return;const k=S.step;g.disabled=!ready();
  if(k==='hot'||k==='cool'){const p=S[k][cur],other=S[k].filter((x,i)=>x&&x.ok&&i!==cur).length;
-  g.textContent=!p||p.lat==null?'先在地圖上標出位置':p.wrong?`請標在${S.dist}裡`:why(p).length<2?'再說說原因':other+1<CFG.MAX?`存好，標下一個（還有 ${CFG.MAX-other-1} 個）`:k==='hot'?'存好，換標涼爽的地方':'存好，到最後兩題';
+  g.textContent=!p||p.lat==null?'先在地圖上標出位置':p.wrong?`請標在${S.dist}裡`:why(p).length<1?'再說說原因':other+1<CFG.MAX?`存好，標下一個（還有 ${CFG.MAX-other-1} 個）`:k==='hot'?'存好，換標涼爽的地方':'存好，到最後兩題';
   let x=$('#none');const can=cur>=CFG.NEED;
   if(can&&!x){x=document.createElement('button');x.id='none';x.className='sec';x.type='button';x.textContent='想不到了，剩下的填「無」';
    x.onclick=()=>{const c=S[k][cur];if(ready())c.ok=true;for(let i=CFG.NEED;i<CFG.MAX;i++)if(!(S[k][i]&&S[k][i].ok&&S[k][i].lat!=null))S[k][i]={none:true,ok:true,chips:[],why:'',name:''};
